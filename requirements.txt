@@ -1,0 +1,5 @@
+crewai==1.15.21
+litellm==1.100.1
+duckduckgo_search==8.1.1
+openai==2.54.0
+python-dotenv==1.2.3
