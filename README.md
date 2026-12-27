@@ -1,66 +1,55 @@
-# CrewAI LinkedIn Content System
+# LinkedIn draft assistant with CrewAI
 
-A four-agent CrewAI pipeline that researches a topic and produces a
-ready-to-publish LinkedIn post, plus an accompanying image prompt.
+A Python command-line project that turns one topic into research notes, a LinkedIn draft and a visual brief. Four agents run sequentially using Groq's `groq/openai/gpt-oss-20b` model. Publishing stays with the author.
 
-## How it works
+[Agent definitions](crew.py) · [Search and image tools](tools.py) · [Command-line entry point](main.py) · [Example brief](examples/brief.md)
 
-Four agents run sequentially, each handing its output to the next:
+## What each agent does
 
-1. **Web Researcher** — searches the web (DuckDuckGo) for current facts
-   and developments on the given topic.
-2. **YouTube Researcher** — searches YouTube for what creators are
-   currently saying about the topic, to find angles worth engaging with.
-3. **LinkedIn Content Writer** — takes both research outputs and writes
-   a full LinkedIn post: a strong hook, a clear point of view, and a
-   closing question to drive engagement.
-4. **Visual Content Creator** — writes a specific image prompt based on
-   the post and generates an accompanying image (DALL-E 3).
+| Step | Input | Output |
+| --- | --- | --- |
+| 1. Web researcher | Topic and DuckDuckGo web results | Research notes with source links where available |
+| 2. Video researcher | Topic and DuckDuckGo video results | Angles and video titles for the writer to consider |
+| 3. Writer | Both research tasks, passed as explicit context | A draft aiming for 150–250 words, a closing question and up to three hashtags |
+| 4. Visual creator | Writer's draft | An image prompt and the image tool's status |
 
-All agents run on **Groq's `llama-3.3-70b-versatile`** for fast,
-low-cost inference.
+The video search uses metadata and may include sites beyond YouTube. It does not transcribe videos. Check sources and factual claims before publishing.
 
-## Stack
+## Run locally
 
-- [CrewAI](https://www.crewai.com/) — multi-agent orchestration
-- [Groq](https://groq.com/) — LLM inference
-- DuckDuckGo Search — free web + video search, no API key required
-- OpenAI (DALL-E 3) — optional image generation
-
-## Setup
+Use a Python virtual environment and a Groq API key. Python 3.11 is a suggested starting point. The pinned packages are listed in [requirements.txt](requirements.txt).
 
 ```bash
-git clone <your-repo-url>
-cd linkedin-content-system
-python -m venv venv
-source venv/bin/activate   # Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env       # then add your GROQ_API_KEY
+git clone https://github.com/yadneshwarpatil2323-hash/crewai-linkedin-content-system.git
+cd crewai-linkedin-content-system
+python -m venv .venv
 ```
 
-## Usage
+| Shell | Activate | Create local configuration |
+| --- | --- | --- |
+| macOS / Linux | `source .venv/bin/activate` | `cp .env.example .env` |
+| Windows PowerShell | `.\\.venv\\Scripts\\Activate.ps1` | `Copy-Item .env.example .env` |
+
+For a fresh checkout, copy the template once. If you have a local `.env`, keep it. Set `GROQ_API_KEY` in that file and keep it out of version control. Leave `OPENAI_API_KEY` unset.
 
 ```bash
-python main.py "the future of AI automation in small businesses"
+python -m pip install -r requirements.txt
+python main.py "When should a cafe automate reservation reminders?"
 ```
 
-Or run it with no arguments and it'll prompt you for a topic.
+You can also run `python main.py` to enter the topic interactively. Live runs contact external search and model providers and may use paid quota.
 
-Output is printed to the console and saved as a markdown file in
-`output/`.
+## Finding the draft
 
-## Notes on building this
+Inspect the writer task in the verbose console output. The CLI prints and saves the crew's final result to `output/post_YYYYMMDD_HHMMSS.md`. The visual agent runs last, so the saved file may contain only the visual brief and image status. Save the writer's draft separately if you need it.
 
-- Groq is used via CrewAI's `LLM` class with the `groq/<model>` prefix,
-  which requires `litellm` installed alongside `crewai` — this isn't
-  obvious from the CrewAI docs and will fail silently as an import
-  error if `litellm` is missing.
-- Image generation is optional: if `OPENAI_API_KEY` isn't set, that
-  agent still runs and reports that generation was skipped, instead of
-  crashing the whole crew.
-- Web and video search both use DuckDuckGo instead of a paid search
-  API, keeping the project runnable on free-tier accounts end to end
-  except for the (optional) image generation step.
+**Image generation is unavailable with the current tool.** It calls [DALL·E 3](https://developers.openai.com/api/docs/models/dall-e-3), which OpenAI has retired. With no OpenAI key, the tool returns a skip message. The visual agent can still write a prompt.
+
+## Verification and limits
+
+- **Offline checks with mocked dependencies** covered the missing Groq key, a blank interactive topic, the four-task sequence, image skipping and writing a simulated result to disk. These checks do not verify live provider access or dependency installation.
+- **For a live review**, inspect the search results before relying on the draft. The tools return text on search failures, so the crew may continue without usable evidence.
+- **Check the saved file** against the writer's output, then review word count, links and unsupported claims. See the [sample review](examples/brief.md).
 
 ## License
 
